@@ -96,7 +96,7 @@ The division that matters is **`engine/` versus `ai/`**:
   never to a browser.
 
 That boundary is what makes the system testable. The engine can be driven by a scripted fake model;
-the AI layer can be driven by fixture data with no browser at all. 245 tests exploit this.
+the AI layer can be driven by fixture data with no browser at all. 252 tests exploit this.
 
 ### The request path
 
@@ -922,7 +922,7 @@ authoring run always keeps one, because that is the trace people actually open. 
 
 ## 19. How it is tested
 
-**245 tests in 30 files, all passing.** The breakdown shows where the risk was judged to be:
+**252 tests in 31 files, all passing.** The breakdown shows where the risk was judged to be:
 
 | Area | Tests | What they cover |
 |---|---|---|
@@ -940,6 +940,7 @@ authoring run always keeps one, because that is the trace people actually open. 
 | `explorer.test.ts` | 6 | the map, constraints, samples, the session |
 | `replay.tabs.test.ts` | 6 | tabs, late elements, repair from a spare locator |
 | `knownFailure.test.ts` | 4 | the full known-failure life cycle |
+| `runs.api.test.ts` | 7 | the JSON the dashboard actually receives, since the two sides' types are not connected |
 | others | 69 | perception, overlays, locators, the router, linting, the queue |
 
 Two techniques make this possible. A **scripted provider** replaces the model with pre-written
