@@ -22,6 +22,20 @@ const TECHNIQUE_LABEL: Record<string, string> = {
 }
 
 /**
+ * The plain-words caption for how a test was designed.
+ *
+ * A happy-path test is stored under the 'equivalence' technique, because a
+ * valid input is the "valid class" in equivalence partitioning. But the caption
+ * for that technique is "two values that must agree", which on a plain
+ * "log in correctly" test is simply wrong and sends a newcomer looking for two
+ * values that are not there. So the kind decides first.
+ */
+function techniqueCaption(kind: string | undefined, technique: string | null | undefined): string | null {
+  if (kind === 'happy-path') return 'the normal case: everything filled in correctly'
+  return technique ? (TECHNIQUE_LABEL[technique] ?? null) : null
+}
+
+/**
  * The zero-experience entry point: a few words in, a set of real test cases
  * out. Writing a full instruction by hand is still possible, but it is no
  * longer what the tool asks of you first.
@@ -271,7 +285,7 @@ export default function QuickTest({ project, onCreated }: { project: Project; on
                   {d.warnings.length > 0 && <Badge status="flagged">needs a clearer outcome</Badge>}
                 </div>
 
-                {d.technique && TECHNIQUE_LABEL[d.technique] && <p className="mt-1 text-[12px] text-ink2">{TECHNIQUE_LABEL[d.technique]}</p>}
+                {techniqueCaption(d.kind, d.technique) && <p className="mt-1 text-[12px] text-ink2">{techniqueCaption(d.kind, d.technique)}</p>}
                 {d.oracleText && (
                   <p className="mt-1 text-[12px] text-ink2">
                     The page states: <span className="text-ink">{d.oracleText}</span>

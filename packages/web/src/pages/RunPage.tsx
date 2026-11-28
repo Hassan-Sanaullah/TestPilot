@@ -48,11 +48,21 @@ export default function RunPage() {
   const withShots = useMemo(() => steps.filter((s) => s.screenshotPath), [steps])
   const failing = useMemo(() => steps.find((s) => s.status !== 'ok'), [steps])
 
-  // Default selection: the step that failed, or the last one.
+  // Which step to open on.
+  //
+  // For a real application failure it is the LAST step: that is the one that
+  // proved the bug (a failed check, or the verdict). The first red step is
+  // often just a hiccup the AI recovered from — a search for an element that was
+  // not there, retried a moment later — and opening on that sends a newcomer to
+  // investigate something that did not matter. For anything else, the first
+  // step that went wrong is the useful one.
   useEffect(() => {
-    if (selectedId || steps.length === 0) return
-    setSelectedId((failing ?? steps[steps.length - 1]).id)
-  }, [steps, failing, selectedId])
+    if (selectedId || steps.length === 0 || !run) return
+    // "Not a tool failure" rather than "is an app failure": runs recorded before
+    // the failure kind was tracked have none, and they are application failures.
+    const decisive = run.status === 'failed' && run.failureKind !== 'tool' ? steps[steps.length - 1] : (failing ?? steps[steps.length - 1])
+    setSelectedId(decisive.id)
+  }, [steps, failing, selectedId, run])
 
   const selectedIdx = steps.findIndex((s) => s.id === selectedId)
   const step: StepDTO | undefined = steps[selectedIdx] ?? steps[steps.length - 1]
@@ -295,7 +305,9 @@ export default function RunPage() {
                 <span className="font-mono text-sm font-semibold text-ink">
                   {step.index}. {describeSafe(step.action)}
                 </span>
-                <Badge status={step.status} />
+                {/* "ok" next to finish(fail) reads like a contradiction. It only means
+                    the step ran; on the verdict step, say what it is. */}
+                {(step.action as { type?: string } | null)?.type === 'finish' ? <Badge status="open">the verdict</Badge> : <Badge status={step.status} />}
                 {step.validationAttempts > 1 && <Badge status="partial">{step.validationAttempts - 1} rejected by the validator</Badge>}
               </div>
               {step.thought && <p className="mt-1.5 text-sm italic text-ink2">&ldquo;{step.thought}&rdquo;</p>}

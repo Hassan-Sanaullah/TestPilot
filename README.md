@@ -293,8 +293,11 @@ modals, an iframe, a three-step checkout — and it contains **five deliberate b
 
 ### Create the project
 
-On the Projects page, click **Add the ShopMax demo**. That fills in the URL and the test account for
-you.
+On the Projects page click **+ New project**, then press **Fill in the ShopMax demo** at the top of
+the form. That fills in the address and the test account for you. Press **Create project**.
+
+(On a brand-new install with no projects yet, the page offers a single **Create the ShopMax demo
+project** button that does the same.)
 
 ### Let it explore
 

@@ -34,6 +34,20 @@ const TECHNIQUE_LABEL: Record<string, string> = {
   flow: 'a sequence a user would perform',
 }
 
+/**
+ * The plain-words caption for how a test was designed.
+ *
+ * A happy-path test is stored under the 'equivalence' technique, because a
+ * valid input is the "valid class" in equivalence partitioning. But the caption
+ * for that technique is "two values that must agree", which on a plain
+ * "log in correctly" test is simply wrong and sends a newcomer looking for two
+ * values that are not there. So the kind decides first.
+ */
+function techniqueCaption(kind: string | undefined, technique: string | null | undefined): string | null {
+  if (kind === 'happy-path') return 'the normal case: everything filled in correctly'
+  return technique ? (TECHNIQUE_LABEL[technique] ?? null) : null
+}
+
 export default function TestCasesTab({ project, onChange }: { project: Project; onChange: () => void }) {
   const { data, error, loading, reload } = useAsync(() => api.get<TestCase[]>(`/api/projects/${project.id}/testcases`), [project.id])
   const [form, setForm] = useState({ title: '', instruction: '' })
@@ -195,7 +209,7 @@ export default function TestCasesTab({ project, onChange }: { project: Project; 
                   )}
                 </div>
 
-                {tc.technique && TECHNIQUE_LABEL[tc.technique] && <p className="mt-1 text-[12px] text-ink2">{TECHNIQUE_LABEL[tc.technique]}</p>}
+                {techniqueCaption(tc.kind, tc.technique) && <p className="mt-1 text-[12px] text-ink2">{techniqueCaption(tc.kind, tc.technique)}</p>}
                 {tc.oracleText && (
                   <p className="mt-0.5 text-[12px] text-ink2">
                     Checks the rule: <span className="text-ink">{tc.oracleText}</span>
