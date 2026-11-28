@@ -156,11 +156,19 @@ export function Empty({ title, children, action }: { title?: string; children?: 
   )
 }
 
-/** A panel. Named so pages do not have to remember the class. */
+/**
+ * A panel. Named so pages do not have to remember the class.
+ *
+ * Without an orb the children are rendered directly, NOT inside a wrapper.
+ * A wrapper would silently break every layout class the caller puts on the
+ * card — `flex` and `space-y` would apply to a single child and do nothing —
+ * which is exactly what happened to the test list.
+ */
 export function Card({ children, className = '', orb }: { children: ReactNode; className?: string; orb?: string }) {
+  if (!orb) return <div className={`card ${className}`}>{children}</div>
   return (
     <div className={`card relative overflow-hidden ${className}`}>
-      {orb && <span className="orb -right-10 -top-12 h-40 w-40" style={{ background: orb }} />}
+      <span className="orb -right-10 -top-12 h-40 w-40" style={{ background: orb }} />
       <div className="relative">{children}</div>
     </div>
   )

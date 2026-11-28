@@ -2,13 +2,23 @@ import path from 'node:path'
 import { Router } from 'express'
 import type { RunEvent } from '@testpilot/shared'
 import { config } from '../config'
-import { prisma } from '../db'
+import { json, prisma } from '../db'
 import { runEvents } from '../events'
 import { toStepDTO } from '../engine/runner'
 import { HttpError, h } from '../http'
 import { cancelRun } from '../services/runService'
 
 export const runs = Router()
+
+/**
+ * SQLite has no JSON column, so `anomalies` is stored as text. The dashboard
+ * expects a list, and handing it the raw string crashed the run page — nothing
+ * caught it, because the web and server types are declared separately. Parsing
+ * in one place is the fix; doing it per route is how it was missed.
+ */
+function toRunDto<T extends { anomalies?: string }>(row: T) {
+  return { ...row, anomalies: json<unknown[]>(row.anomalies ?? '[]', []) }
+}
 
 runs.get(
   '/projects/:id/runs',
@@ -17,9 +27,9 @@ runs.get(
       where: { testCase: { projectId: req.params.id } },
       orderBy: { createdAt: 'desc' },
       take: 200,
-      include: { testCase: { select: { id: true, title: true } }, _count: { select: { steps: true, bugReports: true } } },
+      include: { testCase: { select: { id: true, title: true, quarantined: true, expectation: true } }, _count: { select: { steps: true, bugReports: true } } },
     })
-    res.json(rows)
+    res.json(rows.map(toRunDto))
   }),
 )
 
@@ -37,7 +47,7 @@ runs.get(
       },
     })
     if (!row) throw new HttpError(404, 'run not found')
-    res.json({ ...row, steps: row.steps.map(toStepDTO) })
+    res.json({ ...toRunDto(row), steps: row.steps.map(toStepDTO) })
   }),
 )
 

@@ -141,6 +141,11 @@ const EXTRACT_JS = `
     //    per framework and never generalise.
     const scope = el.closest('div,p,fieldset,li,td') || el.parentElement;
     if (!scope) return '';
+    // Only when that scope really wraps THIS field. On a flat form the nearest
+    // div wraps the whole thing, and its leaf text is the other fields' labels
+    // — which would attach "Email address Password" to the name field as if it
+    // were a rule the page states about it.
+    if (scope.querySelectorAll('input,select,textarea').length > 1) return '';
     const own = labelFor(el);
     const bits = leafText(scope).filter((t) => t !== own && t.length > 3 && t.length < 160);
     return bits.slice(0, 2).join(' ').slice(0, 140);

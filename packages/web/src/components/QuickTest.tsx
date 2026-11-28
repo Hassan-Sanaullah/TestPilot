@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { api, type AppMap, type DraftTest, type Project, type SuiteResult } from '../api'
 import { IconPlay, IconSparkle, KindIcon } from './icons'
 import { Badge, Card, ErrorBox, Pill, Spinner, useAsync, useToast } from './ui'
@@ -31,14 +31,65 @@ const TECHNIQUE_LABEL: Record<string, string> = {
  * repeatable and it can quote that rule. An AI-written one is a suggestion for
  * something no rule can express, such as what a successful checkout means.
  */
+/**
+ * Drafts are kept in sessionStorage, per project.
+ *
+ * They used to live only in component state, and this component is unmounted
+ * the moment you switch tab — so the tests the explorer had just spent half a
+ * minute producing were gone before anyone had decided what to do with them.
+ * Nothing is saved to the database until the user presses a button, which is
+ * right, but "not saved yet" must not mean "lost if you look at another page".
+ * Every access is wrapped: storage can throw in a private window.
+ */
+const draftKey = (projectId: string) => `tp.drafts.${projectId}`
+
+function loadDrafts(projectId: string): { result: SuiteResult; chosen: number[] } | null {
+  try {
+    const raw = sessionStorage.getItem(draftKey(projectId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { result?: SuiteResult; chosen?: number[] }
+    return parsed.result?.drafts?.length ? { result: parsed.result, chosen: parsed.chosen ?? [] } : null
+  } catch {
+    return null
+  }
+}
+
+function saveDrafts(projectId: string, result: SuiteResult | null, chosen: Set<number>): void {
+  try {
+    if (!result) sessionStorage.removeItem(draftKey(projectId))
+    else sessionStorage.setItem(draftKey(projectId), JSON.stringify({ result, chosen: [...chosen] }))
+  } catch {
+    /* storage unavailable: the drafts simply will not survive leaving the page */
+  }
+}
+
 export default function QuickTest({ project, onCreated }: { project: Project; onCreated: () => void }) {
+  const restored = useMemo(() => loadDrafts(project.id), [project.id])
   const [prompt, setPrompt] = useState('')
   const [busy, setBusy] = useState<'' | 'generate' | 'save'>('')
   const [err, setErr] = useState<string | null>(null)
-  const [result, setResult] = useState<SuiteResult | null>(null)
-  const [chosen, setChosen] = useState<Set<number>>(new Set())
+  const [result, setResult] = useState<SuiteResult | null>(restored?.result ?? null)
+  const [chosen, setChosen] = useState<Set<number>>(new Set(restored?.chosen ?? []))
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  const resultsRef = useRef<HTMLDivElement>(null)
   const toast = useToast()
+
+  // Keep the stored copy in step with what is on screen, including which
+  // drafts are ticked.
+  useEffect(() => {
+    saveDrafts(project.id, result, chosen)
+  }, [project.id, result, chosen])
+
+  // Bring NEW results into view. They appear below a tall panel, and nothing
+  // told the user that anything had happened down there. Only after a fresh
+  // generation: restoring saved drafts on arrival should not yank the page.
+  const justGenerated = useRef(false)
+  useEffect(() => {
+    if (justGenerated.current && result && result.drafts.length > 0) {
+      justGenerated.current = false
+      resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [result])
   // Suggestions describe THIS application, derived from what the explorer saw.
   const { data: map } = useAsync(() => api.get<AppMap>(`/api/projects/${project.id}/map`), [project.id])
   const suggestions = map?.topics ?? []
@@ -53,6 +104,7 @@ export default function QuickTest({ project, onCreated }: { project: Project; on
         prompt: opts.wholeApp ? '' : prompt,
         explore: opts.explore ?? false,
       })
+      justGenerated.current = true
       setResult(r)
       // Pre-select everything that is not already covered.
       setChosen(new Set(r.drafts.map((d, i) => (d.duplicateOf ? -1 : i)).filter((i) => i >= 0)))
@@ -121,7 +173,9 @@ export default function QuickTest({ project, onCreated }: { project: Project; on
   const designed = result?.drafts.filter((d) => d.source === 'designed').length ?? 0
 
   return (
-    <Card orb="#E35C9A">
+    // No orb: it applies overflow-hidden, which silently stops the pinned
+    // action bar below from sticking.
+    <Card>
       <h3 className="text-[19px] font-bold text-ink">No test-writing needed</h3>
       <p className="mt-1 max-w-2xl text-sm text-ink2">
         TestPilot walks your application, reads its forms and the rules they state, then works out the tests a professional would write — including the boundary cases people
@@ -172,7 +226,11 @@ export default function QuickTest({ project, onCreated }: { project: Project; on
       </div>
 
       {result && result.drafts.length > 0 && (
-        <div className="mt-5 space-y-2">
+        <div className="mt-5 scroll-mt-4 space-y-2" ref={resultsRef}>
+          <p className="rounded-ctl bg-accent/10 px-3.5 py-2.5 text-sm text-ink">
+            <strong>What next:</strong> tick the tests you want, then press <strong>Add and run</strong> in the bar at the bottom of the screen. Nothing runs until you do, and
+            these suggestions stay here if you look at another tab.
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-ink">{result.message}</span>
             {result.crawled.length > 0 && <span className="text-xs text-ink2">· read {result.crawled.length} page(s) first</span>}
@@ -244,7 +302,17 @@ export default function QuickTest({ project, onCreated }: { project: Project; on
             </div>
           ))}
 
-          <div className="flex flex-wrap gap-2 pt-1">
+          {/*
+            Pinned to the bottom of the screen. With twenty or more drafts the
+            buttons used to sit at the very end of the list, so the one thing the
+            user needed to press was off-screen until they had scrolled past
+            everything — and nothing said they were there.
+          */}
+          <div
+            className="sticky bottom-3 z-20 flex flex-wrap items-center gap-2 rounded-card p-3"
+            style={{ background: 'var(--card-grad)', boxShadow: '0 -6px 28px rgba(8,10,16,.35), var(--card-shadow)', backdropFilter: 'blur(14px)' }}
+          >
+            <span className="mr-1 text-sm font-semibold text-ink">{chosen.size} selected</span>
             <button className="btn-primary" disabled={busy !== '' || chosen.size === 0} onClick={() => save(true)}>
               <IconPlay size={15} />
               {busy === 'save' ? 'Saving…' : `Add and run ${chosen.size} test${chosen.size === 1 ? '' : 's'}`}
