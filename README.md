@@ -580,7 +580,9 @@ packages/demo-shop   ShopMax — the practice target, with five switchable seede
 docs/                the plan, the specs, benchmarks and evaluation results
 ```
 
-**Further reading** in `docs/`: [USAGE.md](docs/USAGE.md) is a longer walkthrough,
+**Further reading** in `docs/`: **[HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)** is the full technical
+explanation — architecture, every stage of the pipeline, the data model, the design trade-offs and
+the measured figures. [USAGE.md](docs/USAGE.md) is a longer walkthrough,
 [V2-HARDENING.md](docs/V2-HARDENING.md) records what broke on real websites and how it was fixed,
 and the three `V7-*.md` files are the design of the current version.
 
