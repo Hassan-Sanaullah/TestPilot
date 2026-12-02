@@ -1,3 +1,10 @@
+/**
+ * API endpoints for PROJECTS.
+ *
+ * A "project" is one website under test: its base URL, test account, settings,
+ * requirements and inventory. This file handles creating, reading, updating and
+ * deleting projects, plus their requirements list. See routes/README.md.
+ */
 import { Router } from 'express'
 import { z } from 'zod'
 import { json, prisma } from '../db'

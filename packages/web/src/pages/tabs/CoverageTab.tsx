@@ -1,3 +1,10 @@
+/**
+ * The COVERAGE tab — how much of your requirements list is tested.
+ *
+ * The numbers are COMPUTED from the stored test-to-requirement links and the
+ * real run results, so the same data always gives the same answer (no AI
+ * opinion involved). A requirement whose test is failing is shown as "violated".
+ */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type ComputedCoverage, type Project } from '../../api'

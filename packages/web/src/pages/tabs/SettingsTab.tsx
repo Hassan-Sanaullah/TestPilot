@@ -1,3 +1,4 @@
+/** The SETTINGS tab — this project's test account, viewport, and test data. */
 import { type FormEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type AuthStatus, type Project } from '../../api'

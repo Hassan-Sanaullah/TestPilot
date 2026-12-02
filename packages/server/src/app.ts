@@ -1,3 +1,9 @@
+/**
+ * Builds the Express app and wires up every API route onto the `/api` address.
+ *
+ * This is the "switchboard": each `app.use('/api', ...)` line plugs in one file
+ * from routes/. If you add a new group of endpoints, you add it here too.
+ */
 import cors from 'cors'
 import express from 'express'
 import { config } from './config'

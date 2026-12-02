@@ -1,3 +1,11 @@
+/**
+ * API endpoints for RUNS (a run = one execution of one test case).
+ *
+ * This file lets the dashboard read run history and a single run's steps, cancel
+ * a run, and — the interesting part — WATCH a run live. The live view uses
+ * Server-Sent Events: the browser opens a long-lived connection and the server
+ * pushes a message every time a step happens. See routes/README.md.
+ */
 import path from 'node:path'
 import { Router } from 'express'
 import type { RunEvent } from '@testpilot/shared'

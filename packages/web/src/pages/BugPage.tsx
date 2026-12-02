@@ -1,3 +1,4 @@
+/** The BUG page — one bug report: steps to reproduce, expected vs actual, screenshot. */
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, evidenceUrl, type BugReport } from '../api'

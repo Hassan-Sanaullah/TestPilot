@@ -1,9 +1,18 @@
 /**
- * M2 (generation half): keeps the per-run conversation with the model and asks
- * for the next structured action. Validation lives in engine/validator.ts.
+ * M2 (generation half): ask the AI for the next action.
  *
- * Context management is inherited from the navigator: older observations are
- * blanked (their indices are stale anyway) so the prompt stays small.
+ * Think of this class as the running CONVERSATION with the AI for one test run.
+ * We keep a list of chat messages (system prompt, what the page looks like, what
+ * the AI replied, whether it was accepted). Each time we need the next move we
+ * add the latest page description and call `next()`, which returns one action.
+ *
+ * The checking of that action is NOT done here — it is done by
+ * engine/validator.ts. This file only asks; the validator decides.
+ *
+ * One trick worth knowing: we blank out old page descriptions ("observations")
+ * so the conversation does not grow forever. The element numbers in an old
+ * observation are stale anyway, so keeping them would only confuse the AI and
+ * cost more.
  */
 import type { LLMRouter } from './router'
 import { parseJsonObject } from './router'
@@ -20,7 +29,10 @@ export interface GeneratedStep {
 }
 
 export class StepGenerator {
+  // The whole conversation with the AI so far, as a list of chat messages.
   private messages: ChatMessage[]
+  // Remembers WHERE in `messages` each page-description sits, so we can blank
+  // out the old ones later (see `trim`).
   private observationIdx: number[] = []
 
   constructor(
@@ -85,10 +97,14 @@ export class StepGenerator {
     }
   }
 
+  /** Ask the AI for its next action and return it (still unchecked). */
   async next(): Promise<GeneratedStep> {
-    // Gemini counts thinking tokens against max_tokens; too small a cap comes
-    // back empty and costs a whole extra round trip.
+    // Send the whole conversation and ask for a JSON reply. temperature 0.1
+    // keeps it nearly deterministic. maxTokens 1500: Gemini counts its own
+    // "thinking" against this limit, and too small a cap comes back empty and
+    // wastes a whole round trip.
     const res = await this.llm.step({ messages: this.messages, json: true, temperature: 0.1, maxTokens: 1500 })
+    // Record what the AI said, so the next turn has the full history.
     this.addProposal(res.content)
     let raw: unknown
     try {

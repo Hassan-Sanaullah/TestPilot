@@ -3,16 +3,22 @@
 **Describe a test in plain English. TestPilot runs it in a real browser, works out whether your
 website behaved correctly, and writes the bug report when it did not.**
 
-It also finds the tests you did not think to write, by reading your application's own forms and the
-rules they state.
+```
+Read the page → ask the AI for one action → check it is allowed → do it in Chromium
+                            ↓
+              repeat until the AI decides the test passed or failed
+                            ↓
+          judge against the app's own rules → file a bug report on a failure
+```
 
-```
-Explore your app → design the tests → run them in Chromium → judge the result → report the bug
-                            ↓
-                   compile the run into a script
-                            ↓
-          every later run replays it with no AI at all: seconds, free, identical every time
-```
+> **This is the first-iteration build.** It covers the core loop above (modules
+> M1–M6 from the project slides). Later iterations add things like automatically
+> exploring a site and writing its tests for you; those are not in this build.
+> See [Limits and scope](#18-limits-and-scope).
+
+> **New to the code? Read [`docs/CODE-TOUR.md`](docs/CODE-TOUR.md) first.** It
+> walks the whole codebase in the order you would explain it, and points you to
+> the file for each part. Every source folder also has its own `README.md`.
 
 ---
 

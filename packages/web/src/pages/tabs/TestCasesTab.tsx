@@ -1,3 +1,10 @@
+/**
+ * The TEST CASES tab — where you write, edit and run tests.
+ *
+ * Each test is a title plus a plain-English instruction. "Run all" runs them,
+ * and the "Write a test" button opens a form with live feedback (it warns you if
+ * your instruction does not say what must be true afterwards). See CODE-TOUR.md.
+ */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { lintBlocks, lintInstruction } from '@testpilot/shared'

@@ -1,3 +1,11 @@
+/**
+ * The RUN page — one run, shown step by step.
+ *
+ * This is the best screen for a demo: it lists every action the AI took, and for
+ * each step you can see the screenshot, exactly what the AI "saw", the locator it
+ * used, and the log. While a run is live, new steps stream in over Server-Sent
+ * Events (see the `useRunEvents` usage below).
+ */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import type { RunEvent, StepDTO } from '@testpilot/shared'

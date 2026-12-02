@@ -1,3 +1,4 @@
+/** The BUG REPORTS tab — the bugs TestPilot filed, with severity filters. */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type BugReport, type Project } from '../../api'

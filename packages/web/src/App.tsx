@@ -1,3 +1,10 @@
+/**
+ * The app shell.
+ *
+ * This is the frame around every screen: the left sidebar, the dark-mode toggle,
+ * and the router that decides which page to show for the current URL. The actual
+ * screens live in pages/. See web/src/README.md.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {

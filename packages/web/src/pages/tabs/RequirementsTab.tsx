@@ -1,3 +1,4 @@
+/** The REQUIREMENTS tab — write or paste the behaviours your tests should cover. */
 import { useState } from 'react'
 import { api, type Project, type Requirement } from '../../api'
 import { Badge, Empty, ErrorBox, Modal, Section, Spinner, useToast } from '../../components/ui'

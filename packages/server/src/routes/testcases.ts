@@ -1,3 +1,11 @@
+/**
+ * API endpoints for TEST CASES.
+ *
+ * A test case is a title plus a plain-English instruction. This file lets you
+ * list, create, edit, delete and — most importantly — RUN them. Running calls
+ * `startRun` in services/runService.ts, which is where a run actually begins.
+ * See routes/README.md.
+ */
 import { Router } from 'express'
 import { z } from 'zod'
 import { prisma } from '../db'

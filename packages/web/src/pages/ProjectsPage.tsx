@@ -1,3 +1,4 @@
+/** The PROJECTS page — the list of all projects, and the "New project" form. */
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Project } from '../api'

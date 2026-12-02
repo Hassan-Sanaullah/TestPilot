@@ -1,3 +1,9 @@
+/**
+ * The PROJECT page — one project, with its row of tabs.
+ *
+ * This file is mostly the tab bar; each tab's content lives in its own file in
+ * pages/tabs/. The `?tab=` in the URL decides which one is shown.
+ */
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { api, type Project, type ProjectStats } from '../api'

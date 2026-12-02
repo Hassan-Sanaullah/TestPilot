@@ -1,3 +1,10 @@
+/**
+ * The OVERVIEW tab — the first thing you see when you open a project.
+ *
+ * Shows the headline numbers (pass rate, AI usage), a button to run the whole
+ * suite, a 14-day chart, requirement coverage, and the most recent runs. All of
+ * it comes from one call to `/api/projects/:id/stats`.
+ */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { TabKey } from '../../nav'

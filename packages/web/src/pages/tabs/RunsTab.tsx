@@ -1,3 +1,4 @@
+/** The RUNS tab — the full history of every run, with filters and search. */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type Project, type Run } from '../../api'

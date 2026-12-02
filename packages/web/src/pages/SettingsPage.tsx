@@ -1,3 +1,10 @@
+/**
+ * The AI SETTINGS page.
+ *
+ * Shows which AI providers are configured (from the .env file) and whether each
+ * is reachable, plus a plain-English "How a test run works" list — handy to show
+ * when explaining the project.
+ */
 import { useState } from 'react'
 import { api, type LlmStatus } from '../api'
 import { Badge, ErrorBox, Section, Skeleton, Spinner, useAsync } from '../components/ui'
