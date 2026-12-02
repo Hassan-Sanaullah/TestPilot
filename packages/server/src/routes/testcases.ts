@@ -16,11 +16,7 @@ export const testcases = Router()
 
 const Body = z.object({ title: z.string().min(1).max(160), instruction: z.string().min(5).max(4000) })
 
-/**
- * Optional metadata a test may carry. A test typed by hand has none of it, but
- * when present it is what lets coverage be computed and a bug report quote the
- * rule it rests on, so it must survive the save.
- */
+/** Optional metadata a test may carry; a test typed by hand simply has none of it. */
 const Meta = z.object({
   kind: z.enum(['happy-path', 'negative', 'edge', 'flow']).optional(),
   area: z.string().max(40).optional(),
@@ -29,38 +25,9 @@ const Meta = z.object({
   oracleText: z.string().max(400).optional(),
   auth: z.enum(['auto', 'anonymous', 'signed-in']).optional(),
   priority: z.number().int().min(1).max(3).optional(),
-  /** requirement keys this test is evidence for */
-  requirementKeys: z.array(z.string().max(40)).max(20).optional(),
 })
 
 const BodyWithMeta = Body.merge(Meta)
-
-/** Split a saved test into its row fields and the requirement links to create. */
-function splitMeta(t: z.infer<typeof BodyWithMeta>) {
-  const { requirementKeys, ...row } = t
-  return { row, requirementKeys: requirementKeys ?? [] }
-}
-
-/**
- * Record which requirements a test is evidence for, once, at save time.
- * Storing the link is what lets coverage be COMPUTED from results later.
- */
-async function linkRequirements(projectId: string, testCaseId: string, keys: string[], source = 'manual'): Promise<number> {
-  if (keys.length === 0) return 0
-  const reqs = await prisma.requirement.findMany({ where: { projectId, key: { in: keys } }, select: { id: true } })
-  let n = 0
-  for (const r of reqs) {
-    await prisma.testRequirement
-      .upsert({
-        where: { testCaseId_requirementId: { testCaseId, requirementId: r.id } },
-        create: { testCaseId, requirementId: r.id, source, confirmed: true },
-        update: { source, confirmed: true },
-      })
-      .then(() => n++)
-      .catch(() => undefined)
-  }
-  return n
-}
 
 testcases.get(
   '/projects/:id/testcases',
@@ -71,15 +38,9 @@ testcases.get(
       include: {
         runs: { orderBy: { createdAt: 'desc' }, take: 1 },
         _count: { select: { runs: true } },
-        links: { include: { requirement: { select: { key: true, text: true } } } },
       },
     })
-    res.json(
-      rows.map(({ links, ...rest }) => ({
-        ...rest,
-        requirements: links.map((l) => ({ key: l.requirement.key, text: l.requirement.text, confirmed: l.confirmed, source: l.source })),
-      })),
-    )
+    res.json(rows)
   }),
 )
 
@@ -89,9 +50,7 @@ testcases.post(
     const data = parseBody(BodyWithMeta, req.body)
     const project = await prisma.project.findUnique({ where: { id: req.params.id } })
     if (!project) throw new HttpError(404, 'project not found')
-    const { row: fields, requirementKeys } = splitMeta(data)
-    const row = await prisma.testCase.create({ data: { ...fields, projectId: project.id } })
-    await linkRequirements(project.id, row.id, requirementKeys, 'manual')
+    const row = await prisma.testCase.create({ data: { ...data, projectId: project.id } })
     res.status(201).json(row)
   }),
 )
@@ -109,9 +68,7 @@ testcases.post(
 
     const created = []
     for (const t of tests) {
-      const { row, requirementKeys } = splitMeta(t)
-      const tc = await prisma.testCase.create({ data: { ...row, projectId: project.id, origin: 'manual' } })
-      await linkRequirements(project.id, tc.id, requirementKeys)
+      const tc = await prisma.testCase.create({ data: { ...t, projectId: project.id, origin: 'manual' } })
       created.push(tc)
     }
     const runs = []

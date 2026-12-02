@@ -2,14 +2,13 @@
  * API endpoints for PROJECTS.
  *
  * A "project" is one website under test: its base URL, test account, settings,
- * requirements and inventory. This file handles creating, reading, updating and
- * deleting projects, plus their requirements list. See routes/README.md.
+ * settings and inventory. This file handles creating, reading, updating and
+ * deleting projects. See routes/README.md.
  */
 import { Router } from 'express'
 import { z } from 'zod'
 import { json, prisma } from '../db'
 import { HttpError, h, parseBody } from '../http'
-import { nextKeyNumber } from '../ai/requirements'
 import { projectStats } from '../services/stats'
 
 export const projects = Router()
@@ -74,7 +73,7 @@ projects.get(
   h(async (_req, res) => {
     const rows = await prisma.project.findMany({
       orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { testCases: true, requirements: true, bugReports: true } } },
+      include: { _count: { select: { testCases: true, bugReports: true } } },
     })
     res.json(rows.map(toDto))
   }),
@@ -104,7 +103,6 @@ projects.get(
     const row = await prisma.project.findUnique({
       where: { id: req.params.id },
       include: {
-        requirements: { orderBy: { createdAt: 'asc' } },
         testCases: { orderBy: { createdAt: 'desc' }, include: { runs: { orderBy: { createdAt: 'desc' }, take: 1 } } },
         _count: { select: { bugReports: true } },
       },
@@ -134,45 +132,6 @@ projects.delete(
   '/projects/:id',
   h(async (req, res) => {
     await prisma.project.delete({ where: { id: req.params.id } })
-    res.status(204).end()
-  }),
-)
-
-// ---- Requirements -----------------------------------------------------------
-
-projects.get(
-  '/projects/:id/requirements',
-  h(async (req, res) => {
-    res.json(await prisma.requirement.findMany({ where: { projectId: req.params.id }, orderBy: { createdAt: 'asc' } }))
-  }),
-)
-
-projects.post(
-  '/projects/:id/requirements',
-  h(async (req, res) => {
-    const { items } = parseBody(z.object({ items: z.array(z.string().min(3)).min(1) }), req.body)
-    const existing = await prisma.requirement.findMany({ where: { projectId: req.params.id }, select: { key: true } })
-    let n = nextKeyNumber(existing.map((r) => r.key))
-    const created = []
-    for (const text of items) {
-      created.push(await prisma.requirement.create({ data: { projectId: req.params.id, key: `R${n++}`, text: text.trim() } }))
-    }
-    res.status(201).json(created)
-  }),
-)
-
-projects.put(
-  '/requirements/:id',
-  h(async (req, res) => {
-    const { text } = parseBody(z.object({ text: z.string().min(3) }), req.body)
-    res.json(await prisma.requirement.update({ where: { id: req.params.id }, data: { text } }))
-  }),
-)
-
-projects.delete(
-  '/requirements/:id',
-  h(async (req, res) => {
-    await prisma.requirement.delete({ where: { id: req.params.id } })
     res.status(204).end()
   }),
 )

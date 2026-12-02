@@ -1,72 +1,11 @@
-/** Coverage (M4) and bug reports. */
+/** Bug reports (the endpoints that read and update the bugs TestPilot filed). */
 import { Router } from 'express'
 import { z } from 'zod'
 import { bugMarkdown } from '../ai/bugs'
-import { profileCoverage } from '../ai/coverage'
-import { computeCoverage, decideLink, proposeLinks, saveCoverageProfile } from '../ai/traceability'
 import { json, prisma } from '../db'
 import { HttpError, h, parseBody } from '../http'
 
 export const analysis = Router()
-
-// ---- Coverage ---------------------------------------------------------------
-
-/**
- * Coverage, computed from the stored test-to-requirement links and the run
- * results. No model, so the same data always gives the same answer.
- */
-analysis.get(
-  '/projects/:id/coverage/computed',
-  h(async (req, res) => {
-    const requirements = await computeCoverage(req.params.id)
-    await saveCoverageProfile(req.params.id, requirements).catch(() => undefined)
-    res.json({ requirements })
-  }),
-)
-
-analysis.post(
-  '/projects/:id/coverage',
-  h(async (req, res) => {
-    if (String(req.query.mode) === 'llm') {
-      res.status(201).json(await profileCoverage(req.params.id))
-      return
-    }
-    const report = await computeCoverage(req.params.id)
-    const profileId = await saveCoverageProfile(req.params.id, report)
-    res.status(201).json({ ...report, profileId })
-  }),
-)
-
-/** Ask the model which requirements the unlinked tests are evidence for. */
-analysis.post(
-  '/projects/:id/coverage/suggest-links',
-  h(async (req, res) => {
-    res.status(201).json({ suggestions: await proposeLinks(req.params.id) })
-  }),
-)
-
-/** Accept or reject one suggested link. */
-analysis.post(
-  '/testcases/:testCaseId/requirements/:requirementId',
-  h(async (req, res) => {
-    const { accept } = parseBody(z.object({ accept: z.boolean() }), req.body ?? {})
-    await decideLink(req.params.testCaseId, req.params.requirementId, accept)
-    res.json({ ok: true })
-  }),
-)
-
-analysis.get(
-  '/projects/:id/coverage',
-  h(async (req, res) => {
-    const profiles = await prisma.coverageProfile.findMany({
-      where: { projectId: req.params.id },
-      orderBy: { createdAt: 'desc' },
-      take: 10,
-      include: { items: { include: { requirement: true } } },
-    })
-    res.json(profiles.map((p) => ({ ...p, runIds: json<string[]>(p.runIds, []), summary: json(p.summary, {}), items: p.items.map((i) => ({ ...i, evidence: json<string[]>(i.evidence, []) })) })))
-  }),
-)
 
 // ---- Bugs -------------------------------------------------------------------
 

@@ -88,9 +88,6 @@ export default function ProjectsPage() {
               {p.description && <p className="mt-2 line-clamp-2 text-xs text-ink2">{p.description}</p>}
               <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink2">
                 <span>
-                  <b>{p._count?.requirements ?? 0}</b> requirements
-                </span>
-                <span>
                   <b>{p._count?.testCases ?? 0}</b> tests
                 </span>
                 <span className={p._count?.bugReports ? 'font-semibold text-bad' : ''}>

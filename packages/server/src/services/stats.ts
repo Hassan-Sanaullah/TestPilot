@@ -1,10 +1,9 @@
 /** Aggregates used by the dashboard's overview page. */
 import { estimateCost } from '@testpilot/shared'
-import { json, prisma } from '../db'
+import { prisma } from '../db'
 
 export interface ProjectStats {
   counts: {
-    requirements: number
     testCases: number
     knownFailing: number
     runs: number
@@ -13,7 +12,6 @@ export interface ProjectStats {
   }
   runs: { passed: number; failed: number; error: number; cancelled: number }
   passRate: number | null
-  coverage: { violated?: number; covered: number; partial: number; uncovered: number; total: number } | null
   trend: { date: string; passed: number; failed: number }[]
   cost: {
     llmCalls: number
@@ -26,15 +24,13 @@ export interface ProjectStats {
 }
 
 export async function projectStats(projectId: string): Promise<ProjectStats> {
-  const [requirements, bugsOpen, bugsTotal, cases] = await Promise.all([
-    prisma.requirement.count({ where: { projectId } }),
+  const [bugsOpen, bugsTotal, cases] = await Promise.all([
     prisma.bugReport.count({ where: { projectId, status: 'open' } }),
     prisma.bugReport.count({ where: { projectId } }),
     prisma.testCase.findMany({ where: { projectId }, select: { id: true, expectation: true } }),
   ])
 
   const counts = {
-    requirements,
     testCases: cases.length,
     knownFailing: cases.filter((c) => c.expectation === 'known-failing').length,
     runs: 0,
@@ -98,16 +94,10 @@ export async function projectStats(projectId: string): Promise<ProjectStats> {
     else if (r.status === 'failed' || r.status === 'error') slot.failed++
   }
 
-  const profile = await prisma.coverageProfile.findFirst({ where: { projectId }, orderBy: { createdAt: 'desc' } })
-  const summary = profile
-    ? json<{ violated?: number; covered: number; partial: number; uncovered: number; total: number }>(profile.summary, { covered: 0, partial: 0, uncovered: 0, total: 0 })
-    : null
-
   return {
     counts,
     runs: tally,
     passRate: decided ? Math.round((100 * tally.passed) / decided) : null,
-    coverage: summary,
     trend: [...byDay.entries()].map(([date, v]) => ({ date, ...v })),
     cost,
     lastRunAt: runs[0]?.createdAt.toISOString() ?? null,

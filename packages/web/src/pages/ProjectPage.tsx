@@ -10,9 +10,7 @@ import { api, type Project, type ProjectStats } from '../api'
 import { Badge, ErrorBox, Skeleton, useAsync, useRunEvents } from '../components/ui'
 import { PROJECT_TABS, type ProjectNav, type TabKey } from '../nav'
 import BugsTab from './tabs/BugsTab'
-import CoverageTab from './tabs/CoverageTab'
 import OverviewTab from './tabs/OverviewTab'
-import RequirementsTab from './tabs/RequirementsTab'
 import RunsTab from './tabs/RunsTab'
 import SettingsTab from './tabs/SettingsTab'
 import TestCasesTab from './tabs/TestCasesTab'
@@ -68,10 +66,8 @@ export default function ProjectPage({ onNav }: { onNav?: (nav: ProjectNav) => vo
       </header>
 
       {tab === 'overview' && <OverviewTab project={project} tick={tick} onGo={go} />}
-      {tab === 'requirements' && <RequirementsTab project={project} onChange={reload} />}
       {tab === 'tests' && <TestCasesTab project={project} onChange={reload} />}
       {tab === 'runs' && <RunsTab project={project} tick={tick} />}
-      {tab === 'coverage' && <CoverageTab project={project} />}
       {tab === 'bugs' && <BugsTab project={project} tick={tick} />}
       {tab === 'settings' && <SettingsTab project={project} onChange={reload} />}
     </div>

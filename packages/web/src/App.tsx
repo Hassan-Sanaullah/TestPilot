@@ -9,12 +9,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   IconBugs,
-  IconCoverage,
   IconMenu,
   IconMoon,
   IconOverview,
   IconProjects,
-  IconRequirements,
   IconRuns,
   IconSettings,
   IconSparkle,
@@ -34,9 +32,7 @@ const TAB_ICONS: Record<TabKey, (p: { size?: number }) => JSX.Element> = {
   overview: IconOverview,
   tests: IconTests,
   runs: IconRuns,
-  coverage: IconCoverage,
   bugs: IconBugs,
-  requirements: IconRequirements,
   settings: IconSettings,
 }
 

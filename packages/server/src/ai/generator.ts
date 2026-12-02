@@ -70,7 +70,7 @@ export class StepGenerator {
   addRejection(reason: string): void {
     this.messages.push({
       role: 'user',
-      content: `VALIDATOR REJECTED your last action: ${reason}\nReply with a corrected JSON object using only supported actions and indices from the current observation.`,
+      content: `Your last action could not be used: ${reason}\nReply with a corrected JSON object, using only supported actions and element numbers from the current observation.`,
     })
   }
 

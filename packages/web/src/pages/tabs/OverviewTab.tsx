@@ -2,14 +2,14 @@
  * The OVERVIEW tab — the first thing you see when you open a project.
  *
  * Shows the headline numbers (pass rate, AI usage), a button to run the whole
- * suite, a 14-day chart, requirement coverage, and the most recent runs. All of
- * it comes from one call to `/api/projects/:id/stats`.
+ * suite, a 14-day chart, and the most recent runs. All of it comes from one call
+ * to `/api/projects/:id/stats`.
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { TabKey } from '../../nav'
 import { api, type Project, type ProjectStats, type Run } from '../../api'
-import { Donut, LineChart } from '../../components/charts'
+import { LineChart } from '../../components/charts'
 import { IconPlay, IconSparkle } from '../../components/icons'
 import { Card, Empty, ErrorBox, Pill, Section, Skeleton, StatusBadge, duration, fmtAgo, useAsync, useToast } from '../../components/ui'
 
@@ -47,17 +47,12 @@ export default function OverviewTab({ project, tick, onGo }: { project: Project;
         <Empty
           title="This project has not been tested yet"
           action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <button className="btn-secondary" onClick={() => onGo('requirements')}>
-                1 · Define requirements
-              </button>
-              <button className="btn-primary" onClick={() => onGo('tests')}>
-                2 · Write and run a test
-              </button>
-            </div>
+            <button className="btn-primary" onClick={() => onGo('tests')}>
+              Write and run a test
+            </button>
           }
         >
-          Start with a requirements checklist, then describe a test in plain English and run it in a real browser.
+          Describe a test in plain English and run it in a real browser.
         </Empty>
       )}
 
@@ -108,43 +103,17 @@ export default function OverviewTab({ project, tick, onGo }: { project: Project;
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="Runs over the last 14 days">
-          <Card>
-            <LineChart
-              points={s.trend.map((d) => ({
-                label: new Date(d.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
-                value: d.passed + d.failed,
-                detail: `${d.passed} passed · ${d.failed} failed`,
-              }))}
-            />
-          </Card>
-        </Section>
-
-        <Section title="Requirement coverage">
-          <Card>
-            {s.coverage && s.coverage.total > 0 ? (
-              <Donut
-                segments={[
-                  ...(s.coverage.violated ? [{ label: 'violated', value: s.coverage.violated, color: '#D1476A' }] : []),
-                  { label: 'covered', value: s.coverage.covered, color: '#0E9C63' },
-                  { label: 'partly tested', value: s.coverage.partial, color: '#D97706' },
-                  { label: 'not tested', value: s.coverage.uncovered, color: '#1C9ED9' },
-                ]}
-                centre={{ value: `${Math.round((100 * s.coverage.covered) / s.coverage.total)}%`, label: 'covered' }}
-              />
-            ) : (
-              <p className="text-sm text-ink2">
-                No requirements yet.{' '}
-                <button className="link" onClick={() => onGo('requirements')}>
-                  Add requirements
-                </button>{' '}
-                and link tests to them to see coverage computed from real results.
-              </p>
-            )}
-          </Card>
-        </Section>
-      </div>
+      <Section title="Runs over the last 14 days">
+        <Card>
+          <LineChart
+            points={s.trend.map((d) => ({
+              label: new Date(d.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+              value: d.passed + d.failed,
+              detail: `${d.passed} passed · ${d.failed} failed`,
+            }))}
+          />
+        </Card>
+      </Section>
 
       <Section
         title="Recent runs"

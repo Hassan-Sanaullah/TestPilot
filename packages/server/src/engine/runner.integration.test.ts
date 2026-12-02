@@ -1,8 +1,7 @@
 /**
  * End-to-end pipeline test with a scripted (mock) LLM and a real headless
  * Chromium against the demo shop: Input → Observe → Generate → Validate →
- * Execute → evidence → verdict, plus the coverage profiler and bug writer.
- * No API keys needed.
+ * Execute → evidence → verdict, plus the bug writer. No API keys needed.
  */
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -11,7 +10,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { closeSharedBrowser } from './browserPool'
 import { createShopApp } from '@testpilot/demo-shop'
 import { fileBugReport } from '../ai/bugs'
-import { profileCoverage } from '../ai/coverage'
 import { MockProvider } from '../ai/provider'
 import { LLMRouter } from '../ai/router'
 import { config } from '../config'
@@ -29,12 +27,6 @@ beforeAll(async () => {
     data: { name: 'Demo Shop (test)', baseUrl, resetUrl: `${baseUrl}/__reset`, testUser: 'test@example.com', testPassword: 'Password123!' },
   })
   projectId = p.id
-  await prisma.requirement.createMany({
-    data: [
-      { projectId, key: 'R1', text: 'The registration page lets a visitor create an account' },
-      { projectId, key: 'R2', text: 'Users can log in with valid credentials' },
-    ],
-  })
 })
 
 afterAll(async () => {
@@ -88,7 +80,7 @@ describe('runner (M1–M3) end to end', () => {
     expect(steps[0].validationAttempts).toBe(3)
     expect(JSON.parse(steps[0].rejections)).toHaveLength(3)
     // Each rejection was fed back to the model as a new turn.
-    expect(mock.calls[2].messages.filter((m) => m.content.startsWith('VALIDATOR REJECTED'))).toHaveLength(2)
+    expect(mock.calls[2].messages.filter((m) => m.content.startsWith('Your last action could not be used'))).toHaveLength(2)
   })
 
   it('fails the run on a failed assertion and the bug writer files a report', async () => {
@@ -117,22 +109,6 @@ describe('runner (M1–M3) end to end', () => {
     expect(outcome.reason).toMatch(/budget_exceeded/)
     expect((await prisma.run.findUniqueOrThrow({ where: { id: run.id } })).llmCalls).toBe(5)
     await prisma.project.update({ where: { id: projectId }, data: { llmCallBudget: 40 } })
-  })
-})
-
-describe('coverage profiler (M4) on real evidence', () => {
-  it('maps requirements to evidence and enforces the passed-assertion rule', async () => {
-    const mock = new MockProvider().enqueue({
-      items: [
-        { key: 'R1', status: 'covered', evidence: ['S2', 'S3'], rationale: 'registration page verified' },
-        { key: 'R2', status: 'covered', evidence: ['S1'], rationale: 'claimed without assertion' },
-      ],
-    })
-    const profile = await profileCoverage(projectId, router(mock))
-    const byKey = Object.fromEntries(profile.items.map((i) => [i.requirement.key, i]))
-    expect(byKey.R1.status).toBe('covered')
-    expect(byKey.R2.status).toBe('partial') // downgraded by the guard
-    expect(JSON.parse(profile.summary)).toMatchObject({ total: 2 })
   })
 })
 

@@ -13,9 +13,7 @@ export const PROJECT_TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'tests', label: 'Test cases' },
   { key: 'runs', label: 'Runs' },
-  { key: 'coverage', label: 'Coverage' },
   { key: 'bugs', label: 'Bug reports' },
-  { key: 'requirements', label: 'Requirements' },
   { key: 'settings', label: 'Settings' },
 ] as const
 

@@ -17,7 +17,7 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <Section
         title="AI providers"
-        subtitle="Configured in the repo-root .env file. Each provider has a cheap model for the many per-step decisions and a stronger one for the few reasoning calls — coverage analysis and bug reports."
+        subtitle="Configured in the repo-root .env file. Each provider has a cheap model for the many per-step decisions and a stronger one for the few reasoning calls, such as writing a bug report."
         actions={
           <button className="btn-secondary" onClick={() => setRefresh((r) => r + 1)}>
             Re-check
@@ -95,16 +95,13 @@ export default function SettingsPage() {
             <b>Generate</b> — the AI returns exactly one structured action.
           </li>
           <li>
-            <b>Validate</b> — a deterministic checker rejects anything unsupported, ungrounded, off-domain or repetitive. The AI retries up to three times, then the step is flagged.
+            <b>Check</b> — a simple checker makes sure the action is allowed and points at a real element on the page. If it is not, the AI is asked to try again (up to three times).
           </li>
           <li>
-            <b>Execute</b> — Playwright performs it, handling dialogs and new tabs; a screenshot is saved per step and a trace per run.
+            <b>Do it</b> — Playwright performs the action in Chromium, handling pop-up dialogs and new tabs; a screenshot is saved for every step.
           </li>
           <li>
-            <b>Profile</b> — requirements are mapped to the evidence; covered requires a passed assertion.
-          </li>
-          <li>
-            <b>Report</b> — a failure is re-run once; if it reproduces, a bug report is filed with steps to reproduce and a screenshot.
+            <b>Report</b> — a failed test is re-run once; if it still fails, a bug report is written with the steps to reproduce and a screenshot.
           </li>
         </ol>
       </Section>

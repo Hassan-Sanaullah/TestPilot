@@ -301,7 +301,7 @@ export async function executeRun(runId: string, control: RunControl, llm: LLMRou
         } else {
           rejections.push(v.reason)
           gen.addRejection(v.reason)
-          log(`turn ${turn}: validator rejected attempt ${attempts} — ${v.reason}`)
+          log(`turn ${turn}: the action was not allowed (attempt ${attempts}) — ${v.reason}; asking the AI to try again`)
         }
       }
 

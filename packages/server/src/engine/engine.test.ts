@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { renderObservation } from './perception'
 import { applyPlaceholders, applyPublicPlaceholders, applySecretPlaceholders, makePlaceholderValues, redact } from './placeholders'
-import { nextKeyNumber } from '../ai/requirements'
 import { parseJsonObject } from '../ai/router'
 
 describe('perception rendering (M1)', () => {
@@ -81,11 +80,6 @@ describe('placeholders', () => {
 })
 
 describe('helpers', () => {
-  it('computes the next requirement key', () => {
-    expect(nextKeyNumber([])).toBe(1)
-    expect(nextKeyNumber(['R1', 'R7', 'r3', 'X'])).toBe(8)
-  })
-
   it('parses JSON from fenced or noisy model output', () => {
     expect(parseJsonObject('```json\n{"a":1}\n```')).toEqual({ a: 1 })
     expect(parseJsonObject('Sure! {"thought":"x","action":{"type":"click","index":1}} hope this helps')).toEqual({ thought: 'x', action: { type: 'click', index: 1 } })

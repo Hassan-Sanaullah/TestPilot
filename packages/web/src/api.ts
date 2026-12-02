@@ -41,20 +41,8 @@ export interface Project {
   hasAutoSession?: boolean
   autoSessionAt?: string | null
   createdAt: string
-  _count?: { testCases: number; requirements: number; bugReports: number; gapScenarios?: number }
-  requirements?: Requirement[]
+  _count?: { testCases: number; bugReports: number }
   testCases?: TestCase[]
-}
-
-export interface Requirement {
-  id: string
-  key: string
-  text: string
-  source: string
-  /** where the rule was found, when it came from the app map */
-  pageUrl?: string | null
-  /** the stated rule this requirement was derived from, quoted */
-  ruleText?: string | null
 }
 
 export interface Run {
@@ -125,7 +113,6 @@ export interface TestCase {
   /** known-failing = it reproduces an open bug on purpose */
   expectation?: 'pass' | 'known-failing'
   quarantined?: boolean
-  requirements?: { key: string; text: string; confirmed: boolean; source: string }[]
   runs?: Run[]
   _count?: { runs: number }
 }
@@ -146,23 +133,6 @@ export interface TestScriptView {
   failingStep?: number
 }
 
-/** Coverage computed from the stored links — no model involved. */
-export interface ComputedCoverage {
-  requirements: {
-    rows: {
-      requirementId: string
-      key: string
-      text: string
-      status: 'violated' | 'covered' | 'partial' | 'uncovered'
-      rationale: string
-      tests: { id: string; title: string; status: string; quarantined: boolean; confirmed: boolean }[]
-      evidence: string[]
-    }[]
-    summary: { violated: number; covered: number; partial: number; uncovered: number }
-    total: number
-  }
-}
-
 export interface SuiteRun {
   id: string
   projectId: string
@@ -175,27 +145,6 @@ export interface SuiteRun {
   finishedAt: string | null
   durationMs: number | null
   runs?: Run[]
-}
-
-export interface CoverageProfile {
-  id: string
-  createdAt: string
-  runIds: string[]
-  summary: { covered: number; partial: number; uncovered: number; total: number }
-  items: { id: string; status: 'covered' | 'partial' | 'uncovered'; rationale: string; evidence: string[]; requirement: Requirement }[]
-}
-
-export interface GapScenario {
-  id: string
-  title: string
-  instruction: string
-  status: 'suggested' | 'accepted' | 'rejected' | 'converted'
-  rationale: string
-  feasibility: 'feasible' | 'infeasible' | 'unknown'
-  neededUi: string[]
-  duplicateOf: string | null
-  requirement: Requirement | null
-  createdAt: string
 }
 
 export interface BugReport {
@@ -226,7 +175,6 @@ export interface BugReport {
 
 export interface ProjectStats {
   counts: {
-    requirements: number
     testCases: number
     knownFailing: number
     runs: number
@@ -235,7 +183,6 @@ export interface ProjectStats {
   }
   runs: { passed: number; failed: number; error: number; cancelled: number }
   passRate: number | null
-  coverage: { violated?: number; covered: number; partial: number; uncovered: number; total: number } | null
   trend: { date: string; passed: number; failed: number }[]
   cost: {
     llmCalls: number
