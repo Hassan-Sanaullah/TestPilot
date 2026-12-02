@@ -4,6 +4,9 @@ This file walks through the whole codebase **in the order you would explain it t
 someone**. Read it top to bottom once and you will know where every important
 piece lives and why.
 
+> For the same thing **with diagrams**, see
+> [`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 The project is a monorepo: three small packages that work together.
 
 ```
