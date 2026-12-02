@@ -5,8 +5,6 @@ import { Badge, ErrorBox, Skeleton, useAsync, useRunEvents } from '../components
 import { PROJECT_TABS, type ProjectNav, type TabKey } from '../nav'
 import BugsTab from './tabs/BugsTab'
 import CoverageTab from './tabs/CoverageTab'
-import GapsTab from './tabs/GapsTab'
-import AppMapTab from './tabs/AppMapTab'
 import OverviewTab from './tabs/OverviewTab'
 import RequirementsTab from './tabs/RequirementsTab'
 import RunsTab from './tabs/RunsTab'
@@ -35,7 +33,7 @@ export default function ProjectPage({ onNav }: { onNav?: (nav: ProjectNav) => vo
       project: project ? { id: project.id, name: project.name, baseUrl: project.baseUrl } : null,
       tab,
       go: (k) => setParams({ tab: k }),
-      badges: stats ? { bugs: stats.counts.bugsOpen, gaps: stats.counts.gapsSuggested } : undefined,
+      badges: stats ? { bugs: stats.counts.bugsOpen } : undefined,
     })
     // Leaving the project must clear the sidebar, or it keeps showing the tabs
     // of a project nobody is looking at any more.
@@ -68,9 +66,7 @@ export default function ProjectPage({ onNav }: { onNav?: (nav: ProjectNav) => vo
       {tab === 'tests' && <TestCasesTab project={project} onChange={reload} />}
       {tab === 'runs' && <RunsTab project={project} tick={tick} />}
       {tab === 'coverage' && <CoverageTab project={project} />}
-      {tab === 'gaps' && <GapsTab project={project} onChange={reload} />}
       {tab === 'bugs' && <BugsTab project={project} tick={tick} />}
-      {tab === 'inventory' && <AppMapTab project={project} />}
       {tab === 'settings' && <SettingsTab project={project} onChange={reload} />}
     </div>
   )

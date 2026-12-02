@@ -161,20 +161,6 @@ export interface ComputedCoverage {
     summary: { violated: number; covered: number; partial: number; uncovered: number }
     total: number
   }
-  structural: {
-    pages: Measure
-    forms: Measure
-    fields: Measure
-    rules: Measure
-    overall: number
-  }
-  interference: { count: number; suggest: boolean }
-}
-
-export interface Measure {
-  covered: number
-  total: number
-  missing: string[]
 }
 
 export interface SuiteRun {
@@ -242,32 +228,23 @@ export interface ProjectStats {
   counts: {
     requirements: number
     testCases: number
-    compiled: number
-    verified: number
-    quarantined: number
     knownFailing: number
     runs: number
     bugsOpen: number
     bugsTotal: number
-    gapsSuggested: number
   }
-  runs: { passed: number; failed: number; error: number; cancelled: number; flaky: number }
+  runs: { passed: number; failed: number; error: number; cancelled: number }
   passRate: number | null
   coverage: { violated?: number; covered: number; partial: number; uncovered: number; total: number } | null
   trend: { date: string; passed: number; failed: number }[]
-  timing: { replayMedianMs: number | null; aiMedianMs: number | null }
   cost: {
     llmCalls: number
     promptTokens: number
     completionTokens: number
-    aiCalls: number
-    replayCalls: number
     estimatedUsd: number | null
     free: boolean
   }
-  areas: { name: string; tests: number; failing: number; coveredPct: number | null }[]
   lastRunAt: string | null
-  lastSuiteRun: { id: string; status: string; passed: number; failed: number; errored: number; total: number; finishedAt: string | null } | null
 }
 
 export interface LintIssue {

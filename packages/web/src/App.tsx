@@ -3,8 +3,6 @@ import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-d
 import {
   IconBugs,
   IconCoverage,
-  IconGaps,
-  IconMap,
   IconMenu,
   IconMoon,
   IconOverview,
@@ -30,10 +28,8 @@ const TAB_ICONS: Record<TabKey, (p: { size?: number }) => JSX.Element> = {
   tests: IconTests,
   runs: IconRuns,
   coverage: IconCoverage,
-  gaps: IconGaps,
   bugs: IconBugs,
   requirements: IconRequirements,
-  inventory: IconMap,
   settings: IconSettings,
 }
 
@@ -145,12 +141,12 @@ function Sidebar({ nav, open, onClose }: { nav: ProjectNav; open: boolean; onClo
         {project && (
           <div className="relative mt-6 overflow-hidden rounded-card p-4" style={{ background: 'var(--card-grad)', boxShadow: 'var(--card-shadow)' }}>
             <span className="orb -right-6 -top-8 h-24 w-24" style={{ background: '#5C5FC8' }} />
-            <p className="relative text-[13px] font-semibold text-ink">Explore my app</p>
+            <p className="relative text-[13px] font-semibold text-ink">Write a test</p>
             <p className="relative mt-1 text-[12px] leading-snug text-ink2">
-              TestPilot walks the application and learns its forms, fields and the rules it states, so it can design tests for them.
+              Describe a test in plain English and TestPilot runs it in a real browser, then judges whether the app behaved correctly.
             </p>
-            <button className="btn-primary btn-sm relative mt-3 w-full" onClick={() => nav.go('inventory')}>
-              Open the app map
+            <button className="btn-primary btn-sm relative mt-3 w-full" onClick={() => nav.go('tests')}>
+              Go to test cases
             </button>
           </div>
         )}

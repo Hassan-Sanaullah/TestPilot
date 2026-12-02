@@ -124,16 +124,6 @@ export default function SettingsTab({ project, onChange }: { project: Project; o
                 <input type="checkbox" checked={f.retryOnFail} onChange={(e) => setF({ ...f, retryOnFail: e.target.checked })} />
                 Re-run a failed test once before filing a bug (so a flaky failure is never reported as a defect)
               </label>
-
-              <div className="flex items-start gap-3">
-                <Toggle checked={f.parallel} onChange={(v) => setF({ ...f, parallel: v })} label="Run this project's tests at the same time" />
-                <span className="text-sm text-ink">
-                  Run tests at the same time
-                  <span className="mt-0.5 block text-[12px] text-ink2">
-                    Much faster. Turn it off if the tests share data and trip over each other — a project with a reset hook always runs one test at a time regardless.
-                  </span>
-                </span>
-              </div>
             </div>
           </div>
 
@@ -182,22 +172,6 @@ export default function SettingsTab({ project, onChange }: { project: Project; o
         </form>
       </Section>
 
-      {project.hasAutoSession && (
-        <Section title="Session captured while exploring">
-          <Card>
-            <p className="text-sm text-ink">
-              TestPilot signed in with the test account while exploring and kept the session{project.autoSessionAt ? `, ${fmtAgo(project.autoSessionAt)}` : ''}. Tests that need
-              to be signed in start from it, instead of spending their first steps logging in.
-            </p>
-            <p className="mt-1.5 text-[12px] text-ink2">
-              A session you record by hand below always wins over this one. If a run finds the session has expired, it signs in once more and saves a fresh one.
-            </p>
-          </Card>
-        </Section>
-      )}
-
-      <LoginRecorder project={project} onChange={onChange} />
-
       <Section title="Danger zone">
         <div className="card flex max-w-3xl items-center justify-between gap-4">
           <div className="text-sm">
@@ -217,80 +191,5 @@ export default function SettingsTab({ project, onChange }: { project: Project; o
         </div>
       </Section>
     </div>
-  )
-}
-
-/**
- * Sites behind a login (SSO, MFA, captcha) cannot be scripted reliably. Instead
- * the user signs in once by hand in a real browser window and the session is
- * saved and replayed by every run.
- */
-function LoginRecorder({ project, onChange }: { project: Project; onChange: () => void }) {
-  const [status, setStatus] = useState<AuthStatus | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const toast = useToast()
-
-  const refresh = () => api.get<AuthStatus>(`/api/projects/${project.id}/auth`).then(setStatus, () => undefined)
-  useEffect(() => {
-    void refresh()
-    const t = setInterval(refresh, 3000)
-    return () => clearInterval(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project.id])
-
-  const run = async (fn: () => Promise<unknown>, msg?: string) => {
-    setBusy(true)
-    setErr(null)
-    try {
-      await fn()
-      if (msg) toast(msg, 'ok')
-      await refresh()
-      onChange()
-    } catch (e) {
-      setErr((e as Error).message)
-      toast((e as Error).message, 'err')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Section title="Saved login session" subtitle="For applications behind authentication. Sign in once by hand — including SSO or two-factor — and every run reuses that session.">
-      <div className="card max-w-3xl space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {status?.saved ? <Badge status="ok">session saved</Badge> : <Badge status="unknown">no session saved</Badge>}
-          {status?.active && <Badge status="running">browser open — sign in, then save</Badge>}
-        </div>
-
-        {status?.active ? (
-          <>
-            <p className="text-sm text-ink2">
-              A browser window is open at <code className="text-xs">{status.url}</code>. Log in there, then come back and save the session.
-            </p>
-            <div className="flex gap-2">
-              <button className="btn-primary" disabled={busy} onClick={() => run(() => api.post(`/api/projects/${project.id}/auth/save`), 'Login session saved.')}>
-                ✓ I have logged in — save the session
-              </button>
-              <button className="btn-secondary" disabled={busy} onClick={() => run(() => api.post(`/api/projects/${project.id}/auth/cancel`))}>
-                Cancel
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-secondary" disabled={busy} onClick={() => run(() => api.post(`/api/projects/${project.id}/auth/start`), 'Browser opened — sign in there.')}>
-              {status?.saved ? 'Record a new login session' : 'Record a login session'}
-            </button>
-            {status?.saved && (
-              <button className="btn-danger" disabled={busy} onClick={() => confirm('Delete the saved login session?') && run(() => api.del(`/api/projects/${project.id}/auth`), 'Saved session deleted.')}>
-                Delete saved session
-              </button>
-            )}
-          </div>
-        )}
-        <ErrorBox error={err} />
-      </div>
-    </Section>
   )
 }

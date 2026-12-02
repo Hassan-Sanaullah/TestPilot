@@ -152,8 +152,8 @@ export default function RunPage() {
 
         <div className="mt-2.5 flex flex-wrap gap-2">
           <Pill tone="quiet">
-            {run.mode === 'replay' ? <IconReplay size={14} /> : <IconSparkle size={14} />}
-            {run.mode === 'replay' ? 'deterministic replay' : 'AI authoring'}
+            <IconSparkle size={14} />
+            AI authoring
           </Pill>
           <Pill tone="quiet">{run.llmCalls} AI calls</Pill>
           <Pill tone="quiet">{duration(run.startedAt, run.finishedAt)}</Pill>

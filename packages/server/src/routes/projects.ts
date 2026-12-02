@@ -2,9 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { json, prisma } from '../db'
 import { HttpError, h, parseBody } from '../http'
-import { nextKeyNumber, proposeRequirements } from '../ai/requirements'
-import { exploreApp } from '../engine/explorer'
-import { cancelCapture, captureStatus, clearSavedAuth, saveCapture, startCapture } from '../services/authCapture'
+import { nextKeyNumber } from '../ai/requirements'
 import { projectStats } from '../services/stats'
 
 export const projects = Router()
@@ -101,7 +99,7 @@ projects.get(
       include: {
         requirements: { orderBy: { createdAt: 'asc' } },
         testCases: { orderBy: { createdAt: 'desc' }, include: { runs: { orderBy: { createdAt: 'desc' }, take: 1 } } },
-        _count: { select: { bugReports: true, gapScenarios: true } },
+        _count: { select: { bugReports: true } },
       },
     })
     if (!row) throw new HttpError(404, 'project not found')
@@ -122,46 +120,6 @@ projects.get(
   '/projects/:id/stats',
   h(async (req, res) => {
     res.json(await projectStats(req.params.id))
-  }),
-)
-
-// ---- Recorded login session (for sites behind authentication) --------------
-
-projects.get(
-  '/projects/:id/auth',
-  h(async (req, res) => {
-    const p = await prisma.project.findUniqueOrThrow({ where: { id: req.params.id }, select: { storageState: true } })
-    res.json({ ...(await captureStatus(req.params.id)), saved: Boolean(p.storageState) })
-  }),
-)
-
-projects.post(
-  '/projects/:id/auth/start',
-  h(async (req, res) => {
-    res.json(await startCapture(req.params.id))
-  }),
-)
-
-projects.post(
-  '/projects/:id/auth/save',
-  h(async (req, res) => {
-    res.json(await saveCapture(req.params.id))
-  }),
-)
-
-projects.post(
-  '/projects/:id/auth/cancel',
-  h(async (req, res) => {
-    await cancelCapture(req.params.id)
-    res.json({ ok: true })
-  }),
-)
-
-projects.delete(
-  '/projects/:id/auth',
-  h(async (req, res) => {
-    await clearSavedAuth(req.params.id)
-    res.status(204).end()
   }),
 )
 
@@ -212,13 +170,6 @@ projects.delete(
   }),
 )
 
-projects.post(
-  '/projects/:id/requirements/propose',
-  h(async (req, res) => {
-    res.json(await proposeRequirements(req.params.id))
-  }),
-)
-
 // ---- Element inventory (DOM knowledge) ------------------------------------
 
 projects.get(
@@ -227,62 +178,3 @@ projects.get(
     res.json(await prisma.elementInventory.findMany({ where: { projectId: req.params.id }, orderBy: [{ url: 'asc' }, { label: 'asc' }] }))
   }),
 )
-
-// ---- Application map (explorer) -------------------------------------------
-
-projects.post(
-  '/projects/:id/explore',
-  h(async (req, res) => {
-    const r = await exploreApp(req.params.id)
-    res.json({ visited: r.visited, loggedIn: r.loggedIn, pages: r.pages.map((p) => ({ url: p.url, kind: p.kind, title: p.title, forms: p.forms.length, requiresAuth: p.requiresAuth })) })
-  }),
-)
-
-projects.get(
-  '/projects/:id/map',
-  h(async (req, res) => {
-    const pages = await prisma.appPage.findMany({ where: { projectId: req.params.id }, orderBy: [{ kind: 'asc' }, { url: 'asc' }] })
-    res.json({
-      pages: pages.map((p) => ({
-        ...p,
-        forms: json<unknown[]>(p.forms, []),
-        actions: json<string[]>(p.actions, []),
-        rules: json<string[]>(p.rules, []),
-        headings: json<string[]>(p.headings, []),
-      })),
-      // Things worth testing, named after what this application actually has —
-      // never a hardcoded list of e-commerce words.
-      topics: suggestTopics(pages),
-    })
-  }),
-)
-
-/** Derive "what could I test here?" prompts from the discovered pages. */
-function suggestTopics(pages: { kind: string; forms: string; headings: string; requiresAuth: boolean }[]): string[] {
-  const topics = new Set<string>()
-  const kindTopic: Record<string, string> = {
-    auth: 'signing in',
-    checkout: 'the checkout',
-    cart: 'the cart',
-    admin: 'the admin area',
-    listing: 'searching and filtering',
-    detail: 'a single item page',
-  }
-  for (const p of pages) {
-    const t = kindTopic[p.kind]
-    if (t) topics.add(t)
-    if (p.requiresAuth) topics.add('pages that need a login')
-    // Name forms after their own heading, e.g. "Create an account".
-    const forms = json<{ submitLabel?: string }[]>(p.forms, [])
-    for (const f of forms) {
-      const label = (f.submitLabel ?? '').trim()
-      if (!label || label.length >= 24) continue
-      // Skip generic chrome, and anything destructive — nobody wants "test the
-      // delete-everything button" offered as a friendly suggestion.
-      if (/^(search|go|apply|ok|submit|close|×|next|previous|update)$/i.test(label)) continue
-      if (/(log ?out|sign ?out|delete|remove|cancel|clear|reset|deactivate)/i.test(label)) continue
-      topics.add(`the "${label}" form`)
-    }
-  }
-  return [...topics].slice(0, 7)
-}

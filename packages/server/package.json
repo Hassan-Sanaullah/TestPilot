@@ -9,12 +9,8 @@
     "db:setup": "node scripts/prisma.mjs migrate deploy && node scripts/prisma.mjs generate",
     "db:migrate": "node scripts/prisma.mjs migrate dev",
     "db:studio": "node scripts/prisma.mjs studio",
-    "explore": "tsx scripts/explore.mts",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
-    "bench": "tsx scripts/bench.mts",
-    "suite": "tsx scripts/suite.mts",
-    "evaluate": "tsx scripts/evaluate.mts"
+    "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",

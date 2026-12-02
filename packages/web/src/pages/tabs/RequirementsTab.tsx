@@ -41,28 +41,16 @@ export default function RequirementsTab({ project, onChange }: { project: Projec
   return (
     <Section
       title="Behaviour requirements"
-      subtitle="The checklist the coverage checker measures your tests against. Write them yourself, paste a list, or let TestPilot draft them from the application's pages — using the DOM only, never your source code."
+      subtitle="The checklist the coverage checker measures your tests against. Write them yourself or paste a list, then link your tests to them."
       actions={
-        <>
-          <button className="btn-secondary" disabled={!!busy} onClick={() => run('propose', () => api.post(`/api/projects/${project.id}/requirements/propose`), 'Requirements drafted from the pages.')}>
-            {busy === 'propose' ? <Spinner label="Crawling pages…" /> : '✨ Propose from the pages'}
-          </button>
-          <button className="btn-primary" onClick={() => setOpen(true)}>
-            + Add requirements
-          </button>
-        </>
+        <button className="btn-primary" onClick={() => setOpen(true)}>
+          + Add requirements
+        </button>
       }
     >
       <ErrorBox error={err} />
       {reqs.length === 0 && (
-        <Empty
-          title="No requirements yet"
-          action={
-            <button className="btn-secondary" disabled={!!busy} onClick={() => run('propose', () => api.post(`/api/projects/${project.id}/requirements/propose`), 'Requirements drafted.')}>
-              ✨ Propose them from the pages
-            </button>
-          }
-        >
+        <Empty title="No requirements yet" action={<button className="btn-primary" onClick={() => setOpen(true)}>Add requirements</button>}>
           A requirement is one sentence describing a behaviour users rely on, for example “Registration rejects an email that is already registered”.
         </Empty>
       )}

@@ -23,8 +23,7 @@ import { InventoryCollector } from './inventory'
 import { detectBlocker } from './blockers'
 import { collectText, diffText, observe, pageFingerprint, renderChanges, renderObservation, type PageText, type TextChanges } from './perception'
 import { applyPublicPlaceholders, describeTestData, makePlaceholderValues, redact } from './placeholders'
-import { compileScript } from './script'
-import { captureAutoSession, chooseSession, looksSignedOut } from './session'
+import { chooseSession, looksSignedOut } from './session'
 import { TabSet } from './tabs'
 import { mark, timed, type TimingSink } from './timing'
 import { isFirstParty, sameTarget } from './urls'
@@ -183,18 +182,13 @@ export async function executeRun(runId: string, control: RunControl, llm: LLMRou
     log(`opening ${startUrl}`)
     await timed(control.onTiming, 'goto', () => page.goto(startUrl, { waitUntil: 'domcontentloaded', timeout: 40_000 }))
 
-    // A saved session expires. If we meant to be signed in and clearly are not,
-    // sign in once more rather than failing a test for an unrelated reason.
+    // A saved session may have expired. If we meant to be signed in and clearly
+    // are not, say so plainly rather than failing a test for an unrelated reason.
     if (session.expectsSignIn) {
       const authPages = appPages.filter((p) => p.kind === 'auth').map((p) => p.url)
       const hasPasswordField = await page.locator('input[type=password]:visible').count().then((n) => n > 0, () => false)
       if (looksSignedOut(page.url(), hasPasswordField, authPages)) {
-        log('the saved session looks expired — signing in again')
-        const { tryLogin } = await import('./explorer')
-        const ok = await tryLogin(page, project.baseUrl, project.testUser ?? '', project.testPassword ?? '')
-        if (!ok) throw new RunError('session_expired', 'the saved session has expired and signing in again failed. Record a session in Settings, or check the test account.')
-        await captureAutoSession(context, project.id).catch(() => undefined)
-        await page.goto(startUrl, { waitUntil: 'domcontentloaded', timeout: 40_000 }).catch(() => undefined)
+        throw new RunError('session_expired', 'the saved session has expired. Record a session in Settings, or check the test account.')
       }
     }
 
@@ -494,40 +488,6 @@ export async function executeRun(runId: string, control: RunControl, llm: LLMRou
       await context?.close().catch(() => undefined)
     })
     await inventory.persist(project.id)
-
-    // A run becomes a deterministic script, so every later run is free, fast
-    // and repeatable instead of re-asking a model to find its way again. A run
-    // that FAILED an assertion compiles too, as a known failure: that is the
-    // most valuable test in the suite, and it is the one that will turn green
-    // the day the bug is fixed.
-    const compilable = outcome.status === 'passed' || (outcome.status === 'failed' && outcome.failureKind === 'app' && outcome.failingStep !== undefined)
-    if (compilable) {
-      try {
-        const rows = await prisma.step.findMany({ where: { runId }, orderBy: { index: 'asc' }, select: { index: true, action: true, thought: true, status: true, locator: true } })
-        const script = compileScript(runId, rows, values, outcome.status === 'passed' ? {} : { allowFailingAssertion: true })
-        if (script) {
-          await prisma.testCase.update({
-            where: { id: run.testCaseId },
-            data: {
-              script: JSON.stringify(script),
-              scriptUpdatedAt: new Date(),
-              scriptFromRunId: runId,
-              scriptVerifiedAt: null,
-              expectation: script.expectation ?? 'pass',
-            },
-          })
-          log(
-            script.expectation === 'known-failing'
-              ? `compiled ${script.steps.length} steps as a KNOWN FAILURE — replay it after a fix and it turns green`
-              : `compiled ${script.steps.length} steps into a replayable script — future runs need no AI`,
-          )
-        } else {
-          log('could not compile a script from this run; future runs will use the AI again')
-        }
-      } catch (e) {
-        log(`script compilation failed: ${(e as Error).message}`)
-      }
-    }
 
     // A first-party server error during an otherwise passing test is a real
     // defect the test itself was never looking for.

@@ -14,13 +14,9 @@
     "dev:shop": "npm run dev -w @testpilot/demo-shop",
     "db:setup": "npm run db:setup -w @testpilot/server",
     "db:studio": "npm run db:studio -w @testpilot/server",
-    "explore": "npm run explore -w @testpilot/server --",
     "test": "npm test -w @testpilot/server",
     "typecheck": "npm run typecheck -w @testpilot/server && npm run typecheck -w @testpilot/web",
-    "build": "npm run build -w @testpilot/web",
-    "bench": "npm run bench -w @testpilot/server --",
-    "suite": "npm run suite -w @testpilot/server --",
-    "evaluate": "npm run evaluate -w @testpilot/server --"
+    "build": "npm run build -w @testpilot/web"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

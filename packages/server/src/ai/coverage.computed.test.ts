@@ -9,7 +9,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { prisma } from '../db'
 import { computeCoverage } from './traceability'
-import { computeStructuralCoverage } from './structural'
 
 let projectId: string
 
@@ -157,63 +156,5 @@ describe('requirement coverage', () => {
     const r = await computeCoverage(projectId)
     expect(r.total).toBe(0)
     expect(r.rows).toEqual([])
-  })
-})
-
-describe('structural coverage', () => {
-  /** A run whose steps fill and submit the registration form. */
-  async function runWithSteps(steps: { action: object; url: string; locator?: string }[]) {
-    const tc = await prisma.testCase.create({ data: { projectId, title: 'Registration works', instruction: 'x' } })
-    const run = await prisma.run.create({ data: { testCaseId: tc.id, status: 'passed', verdict: 'pass', finishedAt: new Date() } })
-    for (const [i, s] of steps.entries()) {
-      await prisma.step.create({
-        data: { runId: run.id, index: i + 1, action: JSON.stringify(s.action), status: 'ok', url: s.url, locator: s.locator ? JSON.stringify({ description: s.locator, candidate: { by: 'text', value: s.locator } }) : null },
-      })
-    }
-    return tc
-  }
-
-  it('counts a form only when something was entered AND it was submitted', async () => {
-    await runWithSteps([
-      { action: { type: 'type', index: 1, text: 'a@b.com' }, url: 'http://cov.test/register', locator: 'textbox Email' },
-      { action: { type: 'type', index: 2, text: 'Tp1!abcdefgh' }, url: 'http://cov.test/register', locator: 'textbox Password' },
-      { action: { type: 'click', index: 3 }, url: 'http://cov.test/register', locator: 'button Create account' },
-    ])
-    const s = await computeStructuralCoverage(projectId)
-    expect(s.forms).toMatchObject({ covered: 1, total: 1 })
-    expect(s.fields).toMatchObject({ covered: 2, total: 2 })
-    expect(s.pages.covered).toBe(1)
-    expect(s.pages.total).toBe(2)
-  })
-
-  it('does not count a form that was filled in but never submitted', async () => {
-    await runWithSteps([{ action: { type: 'type', index: 1, text: 'a@b.com' }, url: 'http://cov.test/register', locator: 'textbox Email' }])
-    const s = await computeStructuralCoverage(projectId)
-    expect(s.forms.covered).toBe(0)
-    expect(s.fields.covered).toBe(1)
-    expect(s.forms.missing.join(' ')).toMatch(/never submitted/)
-  })
-
-  it('counts only the page when a test merely opens it', async () => {
-    await runWithSteps([{ action: { type: 'assertText', text: 'Register' }, url: 'http://cov.test/register' }])
-    const s = await computeStructuralCoverage(projectId)
-    expect(s.pages.covered).toBe(1)
-    expect(s.forms.covered).toBe(0)
-    expect(s.fields.covered).toBe(0)
-  })
-
-  it('counts a stated rule as checked when a test quotes it', async () => {
-    await prisma.testCase.create({ data: { projectId, title: 'Password rule', instruction: 'x', oracleText: 'At least 8 characters' } })
-    const tc = await prisma.testCase.findFirstOrThrow({ where: { projectId, oracleText: 'At least 8 characters' } })
-    await prisma.run.create({ data: { testCaseId: tc.id, status: 'passed', verdict: 'pass', finishedAt: new Date() } })
-    const s = await computeStructuralCoverage(projectId)
-    expect(s.rules).toMatchObject({ covered: 1, total: 1 })
-  })
-
-  it('lists what is missing so the number is actionable', async () => {
-    const s = await computeStructuralCoverage(projectId)
-    expect(s.pages.missing.length).toBeGreaterThan(0)
-    expect(s.overall).toBeGreaterThanOrEqual(0)
-    expect(s.overall).toBeLessThanOrEqual(100)
   })
 })

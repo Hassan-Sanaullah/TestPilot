@@ -96,13 +96,12 @@ describe('GET /projects/:id/runs', () => {
 describe('GET /projects/:id/stats', () => {
   it('sends every group the overview reads', async () => {
     const s = (await get(`/projects/${projectId}/stats`)) as Record<string, Record<string, unknown>>
-    for (const key of ['counts', 'runs', 'trend', 'timing', 'cost', 'areas']) {
+    for (const key of ['counts', 'runs', 'trend', 'cost']) {
       expect(s, `missing ${key}`).toHaveProperty(key)
     }
     expect(Array.isArray(s.trend)).toBe(true)
-    expect(Array.isArray(s.areas)).toBe(true)
-    expect(s.counts).toHaveProperty('compiled')
-    expect(s.timing).toHaveProperty('replayMedianMs')
+    expect(s.counts).toHaveProperty('testCases')
+    expect(s.cost).toHaveProperty('llmCalls')
   })
 })
 
