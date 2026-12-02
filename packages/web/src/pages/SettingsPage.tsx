@@ -10,7 +10,7 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <Section
         title="AI providers"
-        subtitle="Configured in the repo-root .env file. Each provider has a cheap model for the many per-step decisions and a stronger one for the few reasoning calls — coverage analysis, missing-test generation and bug reports."
+        subtitle="Configured in the repo-root .env file. Each provider has a cheap model for the many per-step decisions and a stronger one for the few reasoning calls — coverage analysis and bug reports."
         actions={
           <button className="btn-secondary" onClick={() => setRefresh((r) => r + 1)}>
             Re-check
@@ -95,9 +95,6 @@ export default function SettingsPage() {
           </li>
           <li>
             <b>Profile</b> — requirements are mapped to the evidence; covered requires a passed assertion.
-          </li>
-          <li>
-            <b>Find gaps</b> — tests are written for uncovered behaviours, then de-duplicated and checked for feasibility against the observed UI.
           </li>
           <li>
             <b>Report</b> — a failure is re-run once; if it reproduces, a bug report is filed with steps to reproduce and a screenshot.

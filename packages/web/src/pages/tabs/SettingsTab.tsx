@@ -176,7 +176,7 @@ export default function SettingsTab({ project, onChange }: { project: Project; o
         <div className="card flex max-w-3xl items-center justify-between gap-4">
           <div className="text-sm">
             <div className="font-semibold">Delete this project</div>
-            <div className="text-ink2">Removes its requirements, tests, runs, evidence, coverage, gaps and bug reports. This cannot be undone.</div>
+            <div className="text-ink2">Removes its requirements, tests, runs, evidence, coverage and bug reports. This cannot be undone.</div>
           </div>
           <button
             className="btn-danger shrink-0"
